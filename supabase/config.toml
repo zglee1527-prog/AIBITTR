@@ -1,0 +1,4 @@
+project_id = "readybook"
+
+[functions.openai-tts]
+verify_jwt = false

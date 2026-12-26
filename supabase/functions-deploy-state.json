@@ -1,0 +1,9 @@
+{
+  "projectId": "73883238",
+  "functions": {
+    "openai-tts": {
+      "hasChanged": false,
+      "hash": "5da184c967380613685677cf9baef955c87541149e63accaf69a2a403b78ea86"
+    }
+  }
+}
