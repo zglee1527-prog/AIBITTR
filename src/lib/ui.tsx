@@ -1,6 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-export type Theme = 'light' | 'dark';
+export type Theme =
+  | 'light'
+  | 'pink'
+  | 'dark'
+  | 'amoled';
 export type ReadFont = 'serif' | 'sans';
 export type Accent = 'pink' | 'amber';
 
@@ -28,17 +32,25 @@ function load<T extends string>(key: string, fallback: T, valid: string[]): T {
 }
 
 export function UiProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => load('rb_theme', 'light', ['light', 'dark']));
+  const [theme, setTheme] = useState<Theme>(() => load('rb_theme', 'light', ['light', 'pink', 'dark', 'amoled'])
+);
   const [accent, setAccent] = useState<Accent>(() => load('rb_accent', 'pink', ['pink', 'amber']));
   const [readFont, setReadFont] = useState<ReadFont>(() => load('rb_font', 'serif', ['serif', 'sans']));
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.documentElement.dataset.accent = accent;
-    localStorage.setItem('rb_theme', theme);
-    localStorage.setItem('rb_accent', accent);
-    localStorage.setItem('rb_font', readFont);
-  }, [theme, accent, readFont]);
+  document.documentElement.classList.toggle(
+    'dark',
+    theme === 'dark' || theme === 'amoled'
+  );
+
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.accent = accent;
+  document.documentElement.dataset.font = readFont;
+
+  localStorage.setItem('rb_theme', theme);
+  localStorage.setItem('rb_accent', accent);
+  localStorage.setItem('rb_font', readFont);
+}, [theme, accent, readFont]);
 
   return (
     <UiContext.Provider value={{ theme, setTheme, accent, setAccent, readFont, setReadFont }}>

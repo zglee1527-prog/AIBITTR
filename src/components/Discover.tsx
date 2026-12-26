@@ -8,7 +8,7 @@ const MOOD_FILTERS: { key: string; vi: string; en: string }[] = [
   { key: 'happy', vi: 'Vui vẻ', en: 'Happy' },
   { key: 'sad', vi: 'Buồn', en: 'Sad' },
   { key: 'relaxed', vi: 'Thư giãn', en: 'Relaxed' },
-  { key: 'sleepy', vi: 'Ngủ buồn', en: 'Sleepy' },
+  { key: 'sleepy', vi: 'Buồn ngủ', en: 'Sleepy' },
   { key: 'motivated', vi: 'Hứng khởi', en: 'Motivated' },
   { key: 'romantic', vi: 'Lãng mạn', en: 'Romantic' },
   { key: 'stressed', vi: 'Căng thẳng', en: 'Stressed' },

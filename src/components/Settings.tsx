@@ -78,13 +78,15 @@ export function Settings({ onBack, onPremium }: Props) {
       <Group title={t('giaoDien', lang)}>
         <Row label={t('theme', lang)}>
           <Segmented<Theme>
-            value={theme}
-            onChange={setTheme}
-            options={[
-              { v: 'light', label: <><Sun size={13} /> {t('light', lang)}</> },
-              { v: 'dark', label: <><Moon size={13} /> {t('dark', lang)}</> },
-            ]}
-          />
+  value={theme}
+  onChange={setTheme}
+  options={[
+    { v: 'light', label: <><Sun size={13} /> Light</> },
+    { v: 'pink', label: <>🌸 Pink</> },
+    { v: 'dark', label: <><Moon size={13} /> Dark</> },
+    { v: 'amoled', label: <>🖤 AMOLED</> },
+  ]}
+/>
         </Row>
         <Row label="Màu nhấn">
           <Segmented<Accent>

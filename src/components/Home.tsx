@@ -14,7 +14,7 @@ const MOODS: { key: string; label: string; emoji: string }[] = [
   { key: 'happy', label: 'Vui vẻ', emoji: '😊' },
   { key: 'sad', label: 'Buồn', emoji: '😔' },
   { key: 'relaxed', label: 'Thư giãn', emoji: '😌' },
-  { key: 'sleepy', label: 'Ngủ buồn', emoji: '😴' },
+  { key: 'sleepy', label: 'Buồn ngủ', emoji: '😴' },
   { key: 'motivated', label: 'Hứng khởi', emoji: '💪' },
   { key: 'romantic', label: 'Lãng mạn', emoji: '💕' },
   { key: 'stressed', label: 'Căng thẳng', emoji: '🤯' },

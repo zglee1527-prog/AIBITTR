@@ -98,8 +98,9 @@ function Shell() {
   }, []);
 
   const openStory = (s: Story, para?: number, mode?: 'read' | 'listen') => {
-    setReading({ page: 'book', story: s, para, mode });
-  };
+  console.log('OPEN STORY', s);
+  setReading({ page: 'book', story: s, para, mode });
+};
 
   if (!ready) {
     return (
@@ -109,7 +110,7 @@ function Shell() {
     );
   }
 
-  if (reading?.page === 'read') {
+  if (reading?.page === 'book') {
     return (
       <div className="bg-app min-h-screen">
         <Reader

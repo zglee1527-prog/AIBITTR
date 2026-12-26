@@ -7,6 +7,8 @@ import { useUi } from '@/lib/ui';
 import { tts, ttsPlayer, VOICES, PREVIEW_TEXT, voiceFor, TTSUnavailableError, type VoiceInfo } from '@/lib/tts';
 import { fmtTime } from './StoryCard';
 
+type ReaderTheme = 'light' | 'sepia' | 'pink' | 'dark' | 'amoled';
+
 interface Props {
   story: Story;
   startParagraph?: number;
@@ -25,7 +27,9 @@ export function Reader({ story, startParagraph, startMode, onBack, onPremium }: 
   const [branch, setBranch] = useState<'a' | 'b' | null>(null);
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
-  const [dark, setDark] = useState(true);
+  const [dark, setDark] = useState(false);
+
+const [readerTheme, setReaderTheme] = useState<ReaderTheme>('light');
   const [seconds, setSeconds] = useState(saved?.seconds ?? 0);
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
@@ -223,8 +227,34 @@ export function Reader({ story, startParagraph, startMode, onBack, onPremium }: 
     }
   };
 
-  const bg = 'bg-app';
-  const textCls = '';
+const bg =
+  readerTheme === 'dark'
+    ? 'bg-[#101014] text-white'
+    : readerTheme === 'amoled'
+    ? 'bg-black text-white'
+    : readerTheme === 'sepia'
+    ? 'bg-[#f4ecd8] text-[#3b3025]'
+    : readerTheme === 'pink'
+    ? 'bg-[#fff5f8] text-[#3a2830]'
+    : 'bg-white text-black';
+
+const readerThemeStyle = {
+  background:
+    readerTheme === 'sepia'
+      ? '#f4ecd8'
+      : readerTheme === 'pink'
+      ? '#fff5f8'
+      : readerTheme === 'dark'
+      ? '#101014'
+      : readerTheme === 'amoled'
+      ? '#000000'
+      : '#ffffff',
+
+  color:
+    readerTheme === 'dark' || readerTheme === 'amoled'
+      ? '#f5f5f5'
+      : '#1a1a1a',
+};
 
   const previewVoice = (v: VoiceInfo) => {
     setTtsError(null);
@@ -235,10 +265,28 @@ export function Reader({ story, startParagraph, startMode, onBack, onPremium }: 
   };
 
   return (
-    <div className={`min-h-screen pb-40 transition-colors ${bg}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClick={(e) => { if (!(e.target as HTMLElement).closest('button,a,input,select,textarea')) setChrome((c) => !c); }}>
-      {/* top bar — hidden while reading, tap to show */}
-      <div className={`sticky top-0 z-10 flex items-center gap-1 px-4 py-3 transition-opacity duration-300 ${chrome ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-        <button className="btn-ghost !px-2.5 !py-1.5" onClick={() => { ttsPlayer.stop(); audioRef.current?.pause(); onBack(); }} aria-label="Back">
+<div 
+  className={`min-h-screen pb-40 transition-colors ${bg}`}
+  onTouchStart={onTouchStart}
+  onTouchEnd={onTouchEnd}
+  onClick={(e) => { 
+    if (!(e.target as HTMLElement).closest('button,a,input,select,textarea')) {
+      setChrome((c) => !c);
+    }
+  }}
+>      {/* top bar — hidden while reading, tap to show */}
+<div 
+  className={`sticky top-0 z-10 flex items-center gap-1 px-4 py-3 transition-opacity duration-300 ${chrome ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+  style={{
+    color:
+      readerTheme === 'dark' || readerTheme === 'amoled'
+        ? '#f5f5f5'
+        : readerTheme === 'sepia'
+        ? '#3b3025'
+        : '#1a1a1a',
+  }}
+>
+  <button className="btn-ghost !px-2.5 !py-1.5" onClick={() => { ttsPlayer.stop(); audioRef.current?.pause(); onBack(); }} aria-label="Back">
           <ArrowLeft size={16} />
         </button>
         <div className="min-w-0 flex-1">
@@ -248,9 +296,22 @@ export function Reader({ story, startParagraph, startMode, onBack, onPremium }: 
         <button className="btn-ghost !px-2 !py-1.5" onClick={() => setDrawerOpen(true)} title="{t('contents', lang)}">
           <List size={15} />
         </button>
-        <button className="btn-ghost !px-2 !py-1.5" onClick={() => setDark((d) => !d)} title="{t('theme', lang)}">
-          {dark ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
+       <button
+  className="btn-ghost !px-2 !py-1.5"
+  onClick={() =>
+    setReaderTheme((t) =>
+      t === 'light' ? 'dark' : 'light'
+    )
+  }
+  title={t('theme', lang)}
+>
+  {readerTheme === 'light'
+    ? <Moon size={15} />
+    : <Sun size={15} />
+  }
+
+</button>
+
         <button className="btn-ghost !px-2 !py-1.5" onClick={() => setSettingsOpen(true)} title="{t('settings', lang)}">
           <Settings2 size={15} />
         </button>
@@ -389,7 +450,7 @@ export function Reader({ story, startParagraph, startMode, onBack, onPremium }: 
                   className="min-w-0 flex-1 text-left"
                   onClick={() => { void setVoice(v.id); }}
                 >
-                  <p className={`truncate text-sm font-medium $''`}>{v.label}</p>
+                 <p className="truncate text-sm font-medium">{v.label}</p>
                   <p className="truncate text-[11px]" style={{ color: 'var(--text-2)' }}>{v.accent} · {v.region}</p>
                 </button>
                 <button
@@ -409,8 +470,18 @@ export function Reader({ story, startParagraph, startMode, onBack, onPremium }: 
       )}
 
       {/* text */}
-      <article className={`mx-auto max-w-2xl px-6 py-10 font-serif-read ${textCls} ${zen ? 'opacity-90' : ''}`} style={{ lineHeight, fontSize: `${fontSize}px` }}>
-        {/* reading progress + tools row */}
+     <article
+  className={`mx-auto max-w-2xl px-6 py-10 font-serif-read ${zen ? 'opacity-90' : ''}`}  style={{
+    lineHeight,
+    fontSize: `${fontSize}px`,
+    color:
+      readerTheme === 'dark' || readerTheme === 'amoled'
+        ? '#f5f5f5'
+        : readerTheme === 'sepia'
+        ? '#3b3025'
+        : '#1a1a1a',
+  }}
+>
         <div className="mb-6 flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--text-2)' }}>
           <span>{Math.round(((effectivePara + 1) / paragraphs.length) * 100)}%</span>
           <span>·</span>
@@ -545,8 +616,19 @@ export function Reader({ story, startParagraph, startMode, onBack, onPremium }: 
 
             <div className="mt-3 flex items-center gap-2">
               <span className="text-xs" style={{ color: 'var(--text-2)' }}>{t('theme', lang)}:</span>
-              <button className={`chip ${dark ? 'chip-active' : ''}`} onClick={() => setDark(true)}><Moon size={11} /> {t('dark', lang)}</button>
-              <button className={`chip ${!dark ? 'chip-active' : ''}`} onClick={() => setDark(false)}><Sun size={11} /> {t('light', lang)}</button>
+              <button 
+ className={`chip ${readerTheme === 'dark' ? 'chip-active' : ''}`}
+ onClick={() => setReaderTheme('dark')}
+>
+<Moon size={11}/> Dark
+</button>
+
+<button 
+ className={`chip ${readerTheme === 'light' ? 'chip-active' : ''}`}
+ onClick={() => setReaderTheme('light')}
+>
+<Sun size={11}/> Light
+</button>
             </div>
 
             <div className="mt-3 flex items-center gap-2">

@@ -16,14 +16,48 @@
 
 html.dark {
   color-scheme: dark;
-  --bg: #000000;
+  --bg: #121212;
   --surface: #101014;
-  --text: #f4f4f6;
+  --text: #e8e8e8;
   --text-2: #9a9aa4;
   --line: rgba(255, 255, 255, 0.09);
   --accent: #e89bb6;
   --accent-soft: #241418;
   --accent-ink: #1a1a1e;
+}
+
+/* Pink Theme */
+html[data-theme='pink'] {
+  color-scheme: light;
+
+  --bg: #fff7fb;
+  --surface: #fff0f5;
+
+  --text: #2b1d25;
+  --text-2: #7b5d6d;
+
+  --line: #f3d8e5;
+
+  --accent: #e5799a;
+  --accent-soft: #ffe4ef;
+  --accent-ink: #ffffff;
+}
+
+/* AMOLED Theme */
+html[data-theme='amoled'] {
+  color-scheme: dark;
+
+  --bg: #121212;
+  --surface: #090909;
+
+  --text: #f5f5f5;
+  --text-2: #9c9c9c;
+
+  --line: rgba(255,255,255,.08);
+
+  --accent: #ff82b3;
+  --accent-soft: #1b1015;
+  --accent-ink: #ffffff;
 }
 
 /* soft-pastel accent option (Settings > Giao diện) */
@@ -171,4 +205,7 @@ html.dark select option {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+.reader-dark .btn-ghost {
+  color: #fff !important;
 }
