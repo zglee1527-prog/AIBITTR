@@ -215,10 +215,13 @@ export const tts: TTSProvider = {
     return blob;
   },
 
-  playBlob(blob, rate, onEnd) {
+  playBlob(blob, rate, onEnd) {console.log("playBlob called");
     return new Promise<void>((resolve) => {
       settle(() => {});
       const url = URL.createObjectURL(blob);
+
+      console.log("NEW AUDIO CREATED");
+      
       const audio = new Audio(url);
       audio.playbackRate = rate;
       current = { audio, url, onEnd, resolve };
@@ -267,16 +270,29 @@ export const tts: TTSProvider = {
 },
 
   stop() {
-    settle(() => {});
+    if (current) {
+  current.audio.pause();
+  current.audio.currentTime = 0;
+}
+
+settle(() => {});
   },
 
-  pause() {
-    if (current) current.audio.pause();
-  },
+ pause() {
+  if (!current) return;
 
-  resume() {
-    if (current) void current.audio.play().catch(() => {});
-  },
+  current.audio.pause();
+},
+
+ resume() { console.log("resume called");
+  if (!current) return;
+
+  void current.audio.play();
+},
+
+isPaused() {
+  return !!current && current.audio.paused;
+},
 
   preload(text, voiceId) {
   const key = cacheKey(text, voiceId);
@@ -318,7 +334,8 @@ export const ttsPlayer = {
   stop: () => tts.stop(),
   pause: () => tts.pause(),
   resume: () => tts.resume(),
-  preload: (text: string, voiceId: string) => tts.preload(text, voiceId),
+  isPaused: () => tts.isPaused(),
+  preload: (text, voiceId) => tts.preload(text, voiceId),
 };
 
 export function speechSupported(): boolean {

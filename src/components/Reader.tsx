@@ -20,10 +20,12 @@ interface Props {
 
 export function Reader({ story, startParagraph, startMode, onBack, onPremium }: Props) {
   const { progressMap, saveProgress, markFinished, addBookmark, bookmarks, removeBookmark, addMinutes, profile, setVoice, likedIds, toggleLike, rateStory } = useStore();
-const { lang, setLang } = useLang();  const saved = progressMap[story.id];
+console.log("Reader loaded");
+  const { lang, setLang } = useLang();  const saved = progressMap[story.id];
   const [mode, setMode] = useState<'read' | 'listen'>(startMode ?? 'read');
   const [para, setPara] = useState(startParagraph ?? saved?.paragraph ?? 0);
   const [branch, setBranch] = useState<'a' | 'b' | null>(null);
+  const startedRef = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
 const [selectedText, setSelectedText] = useState("");
@@ -87,12 +89,16 @@ console.log('setTheme =', setTheme);
   const advanceRef = useRef<() => void>(() => {});
 
   // narration via OpenAI TTS (paragraph-level, preloads the next paragraph)
- useEffect(() => {
-  console.log("TTS EFFECT RUN");
+useEffect(() => {
+  if (mode !== "listen" || !playing) return;
 
-  if (mode !== 'listen' || !playing) return;
+  if (startedRef.current) return;
+
+  startedRef.current = true;
 
   const p = paragraphs[effectivePara];
+
+  if (!p) return;
 
   console.log("CURRENT PARAGRAPH:", p);
 
@@ -133,13 +139,13 @@ try {
     speechText,
     voice.voiceId
   );
+ await tts.playBlob(
+  blob,
+  rate,
+  () => advanceRef.current()
+);
 
-  await tts.playBlob(
-    blob,
-    rate,
-    () => advanceRef.current()
-  );
-
+setTtsLoading(false);
 } catch (err) {
   console.log("ElevenLabs failed:", err);
 
@@ -150,7 +156,7 @@ try {
     ? "en-US"
     : "vi-VN"
 );
-
+setTtsLoading(false);
   advanceRef.current();
 }
 
@@ -196,33 +202,37 @@ if (next) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seconds]);
 
-  const advance = () => {
-    if (effectivePara + 1 < paragraphs.length) setPara(effectivePara + 1);
-    else {
-      setPlaying(false);
-      ttsPlayer.stop();
-      audioRef.current?.pause();
-      void markFinished(story.id, mode);
-    }
-  };
+ const advance = () => {
+  if (effectivePara + 1 < paragraphs.length) {
+    startedRef.current = false;
+    setPara(effectivePara + 1);
+  } else {
+    startedRef.current = false;
+    setPlaying(false);
+    ttsPlayer.stop();
+    audioRef.current?.pause();
+    void markFinished(story.id, mode);
+  }
+};
   advanceRef.current = advance;
 
   const togglePlay = () => {
-    if (playing) {
-      if (story.audio_url) audioRef.current?.pause();
-      else ttsPlayer.pause();
-      setPlaying(false);
-    } else {
-      if (story.audio_url) {
-        const a = audioRef.current;
-        if (a) void a.play().catch(() => {});
-        setPlaying(true);
-      } else {
-        ttsPlayer.resume();
-        setPlaying(true);
-      }
-    }
-  };
+  if (playing) {
+    ttsPlayer.pause();
+    setPlaying(false);
+    return;
+  }
+
+  if (ttsPlayer.isPaused()) {
+    ttsPlayer.resume();
+    setPlaying(true);
+    return;
+  }
+
+  startedRef.current = false;
+  setPlaying(true);
+};
+
   togglePlayRef.current = togglePlay;
 
   // keyboard shortcuts
