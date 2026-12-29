@@ -60,7 +60,7 @@ export function Home({ onOpen }: Props) {
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
-    return stories.filter((s) => `${s.title} ${s.author} ${s.category}`.toLowerCase().includes(q)).slice(0, 8);
+    return stories.filter((s) => `${s.title[lang]} ${s.author[lang]} ${s.category}`.toLowerCase().includes(q)).slice(0, 8);
   }, [query]);
 
   const moodList = mood ? stories.filter((s) => s.moods.includes(mood)).slice(0, 6) : null;
@@ -131,7 +131,7 @@ export function Home({ onOpen }: Props) {
                     <button key={s.id} className="card-hover flex w-full items-center gap-4 rounded-2xl p-3 text-left" onClick={() => onOpen(s, p.paragraph, p.mode)}>
                       <StoryCover story={s} className="h-16 w-12 shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{s.title}</p>
+                        <p className="truncate text-sm font-semibold">{s.title[lang]}</p>
                         <p className="mt-0.5 text-xs" style={{ color: 'var(--text-2)' }}>{pct}% · {p.mode === 'listen' ? t('listen', lang) : t('read', lang)}</p>
                         <div className="mt-2 h-1 overflow-hidden rounded-full" style={{ background: 'var(--line)' }}>
                           <div className="h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--accent)' }} />
@@ -200,8 +200,8 @@ export function SearchRow({ story, onOpen }: { story: Story; onOpen: (s: Story) 
     <button className="card-hover flex w-full items-center gap-4 rounded-2xl p-3 text-left" onClick={() => onOpen(story)}>
       <StoryCover story={story} className="h-14 w-11 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{story.title}</p>
-        <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-2)' }}>{story.author}</p>
+        <p className="truncate text-sm font-semibold">{story.title[lang]}</p>
+        <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-2)' }}>{story.author[lang]}</p>
       </div>
       <span className="flex shrink-0 items-center gap-1 text-[11px]" style={{ color: 'var(--text-2)' }}>
         <Clock size={11} /> {story.minutes} {t('minutes', lang)}
@@ -213,11 +213,17 @@ export function SearchRow({ story, onOpen }: { story: Story; onOpen: (s: Story) 
 
 // cover-first tile for recommendation grids
 export function CoverTile({ story, onOpen }: { story: Story; onOpen: (s: Story) => void }) {
+  const { lang } = useLang();
+
   return (
     <button className="group text-left" onClick={() => onOpen(story)}>
       <StoryCover story={story} className="aspect-[3/4] w-full" />
-      <p className="mt-2 truncate text-sm font-semibold group-hover:opacity-80">{story.title}</p>
-      <p className="truncate text-xs" style={{ color: 'var(--text-2)' }}>{story.author}</p>
+      <p className="mt-2 truncate text-sm font-semibold group-hover:opacity-80">
+        {story.title[lang]}
+      </p>
+      <p className="truncate text-xs" style={{ color: 'var(--text-2)' }}>
+        {story.author[lang]}
+      </p>
     </button>
   );
 }

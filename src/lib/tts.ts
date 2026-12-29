@@ -24,22 +24,72 @@ export interface VoiceInfo {
   lang: string; // primary language focus
 }
 
-// OpenAI TTS voices — all handle Vietnamese naturally.
 export const VOICES: VoiceInfo[] = [
-  { id: 'nova', voiceId: 'nova', label: 'Nova', gender: 'female', accent: 'warm', region: 'OpenAI · vi/en', available: true, lang: 'vi-VN' },
-  { id: 'shimmer', voiceId: 'shimmer', label: 'Shimmer', gender: 'female', accent: 'bright', region: 'OpenAI · vi/en', available: true, lang: 'vi-VN' },
-  { id: 'alloy', voiceId: 'alloy', label: 'Alloy', gender: 'female', accent: 'balanced', region: 'OpenAI · vi/en', available: true, lang: 'vi-VN' },
-  { id: 'fable', voiceId: 'fable', label: 'Fable', gender: 'male', accent: 'storyteller', region: 'OpenAI · vi/en', available: true, lang: 'vi-VN' },
-  { id: 'onyx', voiceId: 'onyx', label: 'Onyx', gender: 'male', accent: 'deep', region: 'OpenAI · vi/en', available: true, lang: 'vi-VN' },
-  { id: 'echo', voiceId: 'echo', label: 'Echo', gender: 'male', accent: 'calm', region: 'OpenAI · vi/en', available: true, lang: 'vi-VN' },
+  {
+    id: 'story-female',
+    voiceId: 'vi-female',
+    label: 'Nữ kể chuyện',
+    gender: 'female',
+    accent: 'dịu dàng · trong trẻo',
+    region: 'Audiobook',
+    available: true,
+    lang: 'vi-VN',
+  },
+
+  {
+    id: 'story-soft',
+    voiceId: 'vi-male',
+    label: 'Nam kể chuyện',
+    gender: 'male',
+    accent: 'ấm áp · truyền cảm',
+    region: 'Audiobook',
+    available: true,
+    lang: 'vi-VN',
+  },
+
+  {
+    id: 'story-male',
+    voiceId: 'en-male',
+    label: 'English Male',
+    gender: 'male',
+    accent: 'clear, natural',
+    region: 'Audiobook',
+    available: true,
+    lang: 'en-US',
+  },
+
+  {
+    id: 'story-narrator',
+    voiceId: 'en-female',
+    label: 'English Female',
+    gender: 'female',
+    accent: 'clear, natural',
+    region: 'Audiobook',
+    available: true,
+    lang: 'en-US',
+  },
 ];
 
 export function voiceFor(key: string): VoiceInfo {
   return VOICES.find((v) => v.id === key) ?? VOICES[0];
 }
 
-export const PREVIEW_TEXT = 'Xin chào.\nĐây là giọng đọc mẫu của ReadyBook.';
+export const PREVIEW_TEXT = `
+Xin chào.
 
+Tôi là giọng đọc AI của ReadyBook.
+
+Đây là đoạn văn mẫu giúp bạn trải nghiệm chất giọng trước khi bắt đầu nghe sách.
+
+`;
+export const PREVIEW_TEXT_EN = `
+Hello.
+
+I am the AI narrator of ReadyBook.
+
+This sample allows you to experience the voice before starting your audiobook.
+
+`;
 export class TTSUnavailableError extends Error {
   constructor(message = 'Voice temporarily unavailable.') {
     super(message);
@@ -52,7 +102,9 @@ function hashText(s: string): string {
   return (h >>> 0).toString(36);
 }
 
-const cache = new Map<string, string>(); // cacheKey -> object URL
+const cache = new Map<string, string>();
+
+const MAX_CACHE = 40; // cacheKey -> object URL
 
 function cacheKey(text: string, voiceId: string): string {
   return `${voiceId}:${hashText(text)}`;
@@ -61,7 +113,7 @@ function cacheKey(text: string, voiceId: string): string {
 function functionUrl(): string {
   const base = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   if (!base) throw new TTSUnavailableError('Narration is not configured in this environment.');
-  return `${base}/functions/v1/openai-tts`;
+  return `${base}/functions/v1/ElevenLabs`;
 }
 
 async function fetchSpeech(text: string, voiceId: string): Promise<Blob> {
@@ -71,18 +123,42 @@ async function fetchSpeech(text: string, voiceId: string): Promise<Blob> {
       Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ text, voice: voiceId, model: 'gpt-4o-mini-tts', response_format: 'mp3' }),
+    body: JSON.stringify({
+      text,
+      voice: voiceId,
+      model: "tts-1",
+      response_format: 'mp3',
+      instructions:
+        'Đọc như một người kể chuyện chuyên nghiệp. Giọng tự nhiên, ấm áp, có cảm xúc, nhấn nhá ở những câu quan trọng. Không đọc đều đều như máy. Tốc độ vừa phải, phù hợp với audiobook.',
+    }),
   });
+
   if (!res.ok) {
-    let msg = `Request failed (${res.status})`;
-    try {
-      const body = (await res.json()) as { error?: string };
-      if (body?.error) msg = body.error;
-    } catch { /* non-JSON error body */ }
-    throw new TTSUnavailableError(msg);
+  let msg = `Request failed (${res.status})`;
+
+  try {
+    const body = await res.json();
+
+    msg =
+      body?.error ||
+      body?.detail ||
+      msg;
+
+    console.log("TTS SERVER ERROR:", body);
+
+  } catch {
+    // non JSON
   }
+
+  throw new TTSUnavailableError(msg);
+}
+
   const blob = await res.blob();
-  if (!blob.type.includes('audio')) throw new TTSUnavailableError('Unexpected audio response.');
+
+  if (!blob.type.includes('audio')) {
+    throw new TTSUnavailableError('Unexpected audio response.');
+  }
+
   return blob;
 }
 
@@ -110,13 +186,32 @@ function settle(done: () => void) {
 export const tts: TTSProvider = {
   async generateSpeech(text, voiceId) {
     const key = cacheKey(text, voiceId);
-    const cached = cache.get(key);
-    if (cached) {
-      const res = await fetch(cached);
+
+    const cachedUrl = cache.get(key);
+
+    if (cachedUrl) {
+      const res = await fetch(cachedUrl);
       return await res.blob();
     }
+
     const blob = await fetchSpeech(text, voiceId);
-    cache.set(key, URL.createObjectURL(blob));
+
+    const url = URL.createObjectURL(blob);
+
+    cache.set(key, url);
+
+    if (cache.size > MAX_CACHE) {
+      const oldest = cache.keys().next().value;
+
+      if (oldest) {
+        const oldUrl = cache.get(oldest);
+
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+
+        cache.delete(oldest);
+      }
+    }
+
     return blob;
   },
 
@@ -133,10 +228,43 @@ export const tts: TTSProvider = {
     });
   },
 
-  async previewVoice(voiceId, rate = 1) {
-    const blob = await this.generateSpeech(PREVIEW_TEXT, voiceId);
-    await this.playBlob(blob, rate);
-  },
+ async previewVoice(
+  voiceId,
+  rate = 1
+) {
+  const isEnglish = voiceId.includes("en");
+
+  const previewText = isEnglish
+    ? PREVIEW_TEXT_EN
+    : PREVIEW_TEXT;
+
+  try {
+    const blob = await this.generateSpeech(
+      previewText,
+      voiceId
+    );
+
+    await this.playBlob(
+      blob,
+      rate
+    );
+
+  } catch (err) {
+    console.log(
+      "ElevenLabs preview failed:",
+      err
+    );
+
+   await browserSpeak(
+  previewText,
+  rate,
+  isEnglish ? "en-US" : "vi-VN",
+  voiceId === "en-male" || voiceId === "vi-male"
+    ? "male"
+    : "female"
+);
+  }
+},
 
   stop() {
     settle(() => {});
@@ -151,12 +279,38 @@ export const tts: TTSProvider = {
   },
 
   preload(text, voiceId) {
-    const key = cacheKey(text, voiceId);
-    if (cache.has(key)) return;
-    void fetchSpeech(text, voiceId)
-      .then((blob) => cache.set(key, URL.createObjectURL(blob)))
+  const key = cacheKey(text, voiceId);
+
+  if (cache.has(key)) return;
+
+  const preloadTask = () => {
+    fetchSpeech(text, voiceId)
+      .then((blob) => {
+        const url = URL.createObjectURL(blob);
+
+        cache.set(key, url);
+
+        if (cache.size > MAX_CACHE) {
+          const oldest = cache.keys().next().value;
+
+          if (oldest) {
+            const oldUrl = cache.get(oldest);
+
+            if (oldUrl) URL.revokeObjectURL(oldUrl);
+
+            cache.delete(oldest);
+          }
+        }
+      })
       .catch(() => {});
-  },
+  };
+
+  if ("requestIdleCallback" in window) {
+    requestIdleCallback(preloadTask);
+  } else {
+    setTimeout(preloadTask, 300);
+  }
+}
 };
 
 // Convenience handle used by the reader for the playback bar controls.
@@ -169,4 +323,98 @@ export const ttsPlayer = {
 
 export function speechSupported(): boolean {
   return Boolean(import.meta.env.VITE_SUPABASE_URL);
+}
+
+export function browserSpeak(
+  text: string,
+  rate = 1,
+  lang = "vi-VN",
+  gender: "female" | "male" = "female"
+): Promise<void> {
+
+  return new Promise((resolve, reject) => {
+
+    const speak = () => {
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+
+      utterance.lang = lang;
+      utterance.rate = rate;
+
+      const voices = window.speechSynthesis.getVoices();
+
+      console.log("ALL VOICES:", voices.length);
+
+      const langCode = lang.split("-")[0];
+
+      const langVoices = voices.filter(v =>
+        v.lang.startsWith(langCode)
+      );
+
+      console.log("LANG:", lang);
+      console.log("GENDER:", gender);
+      console.log(
+        "AVAILABLE:",
+        langVoices.map(v => v.name)
+      );
+
+      let targetVoice;
+
+      if (gender === "female") {
+        targetVoice = langVoices.find(v =>
+          [
+            "Samantha",
+            "Ava",
+            "Karen",
+            "Kathy",
+            "Nicky",
+            "Flo"
+          ].includes(v.name)
+        );
+      } else {
+        targetVoice = langVoices.find(v =>
+          [
+            "Aaron",
+            "Albert",
+            "Daniel",
+            "Fred",
+            "Gordon",
+            "Ralph"
+          ].includes(v.name)
+        );
+      }
+
+      if (!targetVoice) {
+        targetVoice = langVoices[0];
+      }
+
+      console.log(
+        "SELECTED:",
+        targetVoice?.name
+      );
+
+      if (targetVoice) {
+        utterance.voice = targetVoice;
+      }
+
+      utterance.onend = () => resolve();
+
+      utterance.onerror = (e) => reject(e);
+
+      window.speechSynthesis.speak(utterance);
+    };
+
+
+    const voices = window.speechSynthesis.getVoices();
+
+    if (voices.length === 0) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        speak();
+      };
+    } else {
+      speak();
+    }
+
+  });
 }

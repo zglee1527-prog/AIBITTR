@@ -66,6 +66,7 @@ const dict = {
   markFinished: { vi: 'Đánh dấu đã đọc xong', en: 'Mark as finished' },
   voice: { vi: 'Giọng đọc', en: 'Voice' },
   preview: { vi: 'Nghe thử', en: 'Preview' },
+  readingSettings: { vi: 'Cài đặt đọc', en: 'Reading settings' },
   speed: { vi: 'Tốc độ', en: 'Speed' },
   sleepTimer: { vi: 'Hẹn giờ dừng', en: 'Sleep timer' },
   font: { vi: 'Font chữ', en: 'Font' },
@@ -82,6 +83,44 @@ const dict = {
   shortcuts: { vi: 'Phím tắt', en: 'Shortcuts' },
   switchAnytime: { vi: 'Chuyển sang Nghe bất cứ lúc nào — nhấn để nghe tiếp từ đoạn này.', en: 'Switch to Listen anytime — narration picks up here.' },
 
+shortcutPlayPause: {
+  vi: 'Phát / tạm dừng giọng đọc',
+  en: 'Play / pause narration',
+},
+shortcutNext: {
+  vi: 'Đoạn tiếp theo',
+  en: 'Next paragraph',
+},
+shortcutPrev: {
+  vi: 'Đoạn trước',
+  en: 'Previous paragraph',
+},
+shortcutSwitch: {
+  vi: 'Chuyển Đọc / Nghe',
+  en: 'Switch Read / Listen',
+},
+shortcutBookmark: {
+  vi: 'Đánh dấu đoạn này',
+  en: 'Bookmark this paragraph',
+},
+shortcutZen: {
+  vi: 'Chế độ tập trung',
+  en: 'Zen mode',
+},
+shortcutContents: {
+  vi: 'Mục lục & tìm kiếm',
+  en: 'Contents & search',
+},
+shortcutHelp: {
+  vi: 'Hiển thị trợ giúp',
+  en: 'Show this help',
+},
+shortcutClose: {
+  vi: 'Đóng bảng điều khiển',
+  en: 'Close panels',
+
+},
+  
   // player
   ambient: { vi: 'Âm thanh nền', en: 'Ambient sound' },
   mixer: { vi: 'Trộn âm thanh', en: 'Mixer' },

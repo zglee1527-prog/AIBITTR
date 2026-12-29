@@ -120,7 +120,7 @@ export function Discover({ onOpen }: { onOpen: (s: Story) => void }) {
             <span className="text-xs" style={{ color: 'var(--text-2)' }}>{t('mood', lang)}:</span>
             <button className={`chip ${!moodF ? 'chip-active' : ''}`} onClick={() => setMoodF(null)}>{t('all', lang)}</button>
             {MOOD_FILTERS.map((m) => (
-              <button key={m.key} className={`chip ${moodF === m.key ? 'chip-active' : ''}`} onClick={() => setMoodF(m.key)}>{lang === 'vi' ? m.vi : m.en}</button>
+              <button key={m.key} className={`chip ${moodF === m.key ? 'chip-active' : ''}`} onClick={() => setMoodF(m.key)}><p>{lang}</p>{lang === 'vi' ? m.vi : m.en}</button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">

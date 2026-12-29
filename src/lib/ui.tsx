@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Theme =
   | 'light'
   | 'pink'
+  | 'sepia'
   | 'dark'
   | 'amoled';
 export type ReadFont = 'serif' | 'sans';
@@ -11,19 +12,26 @@ export type Accent = 'pink' | 'amber';
 interface UiCtx {
   theme: Theme;
   setTheme: (t: Theme) => void;
+
   accent: Accent;
   setAccent: (a: Accent) => void;
+
   readFont: ReadFont;
   setReadFont: (f: ReadFont) => void;
+
+  
 }
 
 const UiContext = createContext<UiCtx>({
   theme: 'light',
   setTheme: () => {},
+
   accent: 'pink',
   setAccent: () => {},
+
   readFont: 'serif',
   setReadFont: () => {},
+
 });
 
 function load<T extends string>(key: string, fallback: T, valid: string[]): T {
@@ -32,12 +40,17 @@ function load<T extends string>(key: string, fallback: T, valid: string[]): T {
 }
 
 export function UiProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => load('rb_theme', 'light', ['light', 'pink', 'dark', 'amoled'])
+ const [theme, setTheme] = useState<Theme>(() =>
+  load(
+    'rb_theme',
+    'light',
+    ['light', 'pink', 'sepia', 'dark', 'amoled']
+  )
 );
   const [accent, setAccent] = useState<Accent>(() => load('rb_accent', 'pink', ['pink', 'amber']));
   const [readFont, setReadFont] = useState<ReadFont>(() => load('rb_font', 'serif', ['serif', 'sans']));
 
-  useEffect(() => {
+ useEffect(() => {
   document.documentElement.classList.toggle(
     'dark',
     theme === 'dark' || theme === 'amoled'
@@ -53,7 +66,19 @@ export function UiProvider({ children }: { children: ReactNode }) {
 }, [theme, accent, readFont]);
 
   return (
-    <UiContext.Provider value={{ theme, setTheme, accent, setAccent, readFont, setReadFont }}>
+   <UiContext.Provider
+  value={{
+    theme,
+    setTheme,
+
+    accent,
+    setAccent,
+
+    readFont,
+    setReadFont,
+
+  }}
+>
       {children}
     </UiContext.Provider>
   );

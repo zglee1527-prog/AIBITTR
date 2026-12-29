@@ -14,16 +14,20 @@
   --accent-ink: #ffffff;
 }
 
-html.dark {
-  color-scheme: dark;
-  --bg: #121212;
-  --surface: #101014;
-  --text: #e8e8e8;
-  --text-2: #9a9aa4;
-  --line: rgba(255, 255, 255, 0.09);
-  --accent: #e89bb6;
-  --accent-soft: #241418;
-  --accent-ink: #1a1a1e;
+html.dark{
+  color-scheme:dark;
+
+  --bg:#1b2430;
+  --surface:#283548;
+
+  --text:#f2f5f8;
+  --text-2:#b7c1cb;
+
+  --line:rgba(255,255,255,.10);
+
+  --accent:#7aa2ff;
+  --accent-soft:#24344d;
+  --accent-ink:#fff;
 }
 
 /* Pink Theme */
@@ -44,20 +48,20 @@ html[data-theme='pink'] {
 }
 
 /* AMOLED Theme */
-html[data-theme='amoled'] {
-  color-scheme: dark;
+html[data-theme='amoled']{
+  color-scheme:dark;
 
-  --bg: #121212;
-  --surface: #090909;
+  --bg:#000000;
+  --surface:#0b0b0b;
 
-  --text: #f5f5f5;
-  --text-2: #9c9c9c;
+  --text:#ffffff;
+  --text-2:#9b9b9b;
 
-  --line: rgba(255,255,255,.08);
+  --line:rgba(255,255,255,.08);
 
-  --accent: #ff82b3;
-  --accent-soft: #1b1015;
-  --accent-ink: #ffffff;
+  --accent:#ff82b3;
+  --accent-soft:#1b1015;
+  --accent-ink:#fff;
 }
 
 /* soft-pastel accent option (Settings > Giao diện) */
@@ -126,17 +130,26 @@ html.dark .card {
   filter: brightness(1.06);
 }
 
-.btn-ghost {
+.btn-ghost{
   @apply inline-flex items-center gap-2 px-3 py-2 text-sm font-medium transition active:scale-[0.98];
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text);
+  border-radius:12px;
+  background:transparent;
+  color:var(--text);
 }
-.btn-ghost:hover {
-  background: var(--surface);
+
+.btn-ghost svg{
+  stroke:currentColor;
 }
-html.dark .btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.06);
+
+html[data-reader-theme='dark'] .btn-ghost,
+html[data-reader-theme='amoled'] .btn-ghost{
+  color:#fff;
+}
+
+html[data-reader-theme='light'] .btn-ghost,
+html[data-reader-theme='pink'] .btn-ghost,
+html[data-reader-theme='sepia'] .btn-ghost{
+  color:#1a1a1a;
 }
 
 .chip {

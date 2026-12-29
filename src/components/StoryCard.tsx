@@ -3,8 +3,26 @@ import { stories, type Story } from '@/data/stories';
 import { useStore } from '@/lib/store';
 import { useLang, t } from '@/lib/i18n';
 
-export function StoryCover({ story, className = '' }: { story: Story; className?: string }) {
-  const initials = story.title.split(' ').slice(0, 2).map((w) => w[0]).join('');
+export function StoryCover({
+  story,
+  className = '',
+}: {
+  story: Story;
+  className?: string;
+}) {
+  const { lang } = useLang();
+
+  const title =
+    typeof story.title === 'string'
+      ? story.title
+      : story.title[lang];
+
+  const initials = title
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('');
+
   return (
     <div
       className={`relative flex items-center justify-center overflow-hidden rounded-xl ${className}`}
@@ -24,7 +42,11 @@ export function StoryCover({ story, className = '' }: { story: Story; className?
 
 export function StoryCard({ story, onOpen }: { story: Story; onOpen: (s: Story) => void }) {
   const { progressMap, likedIds, toggleLike } = useStore();
-  const { lang } = useLang();
+  const { lang } = useLang(); console.log(story.title);
+  const title =
+  typeof story.title === "string"
+    ? story.title
+    : story.title[lang];
   const p = progressMap[story.id];
   const pct = p ? Math.min(100, Math.round(((p.paragraph + 1) / story.content.length) * 100)) : 0;
   const liked = likedIds.includes(story.id);
@@ -33,8 +55,9 @@ export function StoryCard({ story, onOpen }: { story: Story; onOpen: (s: Story) 
       <div className="flex gap-3">
         <StoryCover story={story} className="h-24 w-20 shrink-0" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold group-hover:opacity-80">{story.title}</h3>
-          <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-2)' }}>{story.author}</p>
+<h3 className="truncate font-semibold group-hover:opacity-80">
+  {title}
+</h3>          <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-2)' }}>{story.author[lang]}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-2)' }}>
             <span className="chip !px-2 !py-0.5">{story.category}</span>
             <span className="inline-flex items-center gap-1"><Clock size={11} />{story.minutes} {t('minutes', lang)}</span>

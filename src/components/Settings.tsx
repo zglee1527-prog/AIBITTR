@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { ArrowLeft, Sun, Moon, Crown, Volume2, Check } from 'lucide-react';
 import { useStore } from '@/lib/store';
-import { useLang, t, type Lang } from '@/lib/i18n';
 import { useUi, type Theme, type Accent, type ReadFont } from '@/lib/ui';
 import { VOICES, ttsPlayer } from '@/lib/tts';
 import { AMBIENTS, setAmbient } from '@/lib/ambient';
-
+import { useLang, t } from "@/lib/i18n";
 interface Props {
   onBack: () => void;
   onPremium: () => void;
@@ -14,7 +13,9 @@ interface Props {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-8 first:mt-6">
-      <h2 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-2)' }}>{title}</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-2)' }}>
+        {title}
+      </h2>
       <div className="mt-3 space-y-1">{children}</div>
     </section>
   );
@@ -48,14 +49,12 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 
 export function Settings({ onBack, onPremium }: Props) {
   const { profile, renameProfile, setPremium, setVoice } = useStore();
-  const { lang, setLang } = useLang();
   const { theme, setTheme, accent, setAccent, readFont, setReadFont } = useUi();
   const [name, setName] = useState(profile.display_name);
   const [previewing, setPreviewing] = useState<string | null>(null);
   const [savedName, setSavedName] = useState(false);
   const [ambientMix, setAmbientMix] = useState<Record<string, number>>({});
-
-  const previewVoice = (id: string) => {
+const { lang, setLang } = useLang();  const previewVoice = (id: string) => {
     setPreviewing(id);
     const v = VOICES.find((x) => x.id === id);
     if (v) void ttsPlayer.previewVoice(v);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Shield, Flag, Megaphone, Trash2, CheckCircle, Search } from 'lucide-react';
 import { stories, type Story } from '@/data/stories';
 import { useStore } from '@/lib/store';
+import { useLang } from "@/lib/i18n";
 
 function sparkline(data: number[]) {
   const max = Math.max(...data, 1);
@@ -20,7 +21,8 @@ export function Admin() {
   const [localStories, setLocalStories] = useState<Story[]>([]);
   const [annTitle, setAnnTitle] = useState('');
   const [annBody, setAnnBody] = useState('');
-
+ const { lang } = useLang();
+ 
   useEffect(() => {
     // merge DB rows (pending uploads / status changes) with bundled catalog
     (async () => {
@@ -90,8 +92,8 @@ export function Admin() {
             { title: 'Listening time (min/day)', data: listenTime, cls: 'text-violet-300' },
             { title: 'Premium revenue ($/day)', data: revenue, cls: 'text-orange-300' },
           ].map((ch) => (
-            <div key={ch.title} className="card p-4">
-              <p className={`text-xs font-semibold uppercase tracking-wider ${ch.cls}`}>{ch.title}</p>
+            <div key={ch.title[lang]} className="card p-4">
+              <p className={`text-xs font-semibold uppercase tracking-wider ${ch.cls}`}>{ch.title[lang]}</p>
               <div className="mt-3 flex h-20 items-end gap-1">{sparkline(ch.data)}</div>
             </div>
           ))}
@@ -121,8 +123,8 @@ export function Admin() {
               {pendingStories.map((s) => (
                 <div key={s.id} className="card flex flex-wrap items-center gap-2 p-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-gray-100">{s.title}</p>
-                    <p className="text-xs text-gray-500">{s.author} · status: {s.admin_status}</p>
+                    <p className="truncate text-sm font-medium text-gray-100">{s.title[lang]}</p>
+                    <p className="text-xs text-gray-500">{s.author[lang]} · status: {s.admin_status}</p>
                   </div>
                   <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => { void setStoryStatus(s.id, 'published'); void setLocalStories((ls) => ls.map((x) => (x.id === s.id ? { ...x, admin_status: 'published' } : x))); }}>
                     <CheckCircle size={12} /> Approve
@@ -199,7 +201,7 @@ export function Admin() {
           <div className="grid gap-2">
             {announcements.slice().reverse().map((a) => (
               <div key={a.id} className="card p-3">
-                <p className="text-sm font-medium text-amber-200">{a.title}</p>
+                <p className="text-sm font-medium text-amber-200">{a.title[lang]}</p>
                 <p className="text-xs text-gray-400">{a.body}</p>
               </div>
             ))}

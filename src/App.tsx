@@ -40,7 +40,7 @@ function Toasts() {
         <div key={toast.id} className="toast-in card flex items-start gap-2.5 p-3">
           <span className="text-lg leading-none">{toast.icon ?? '✨'}</span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">{toast.title}</p>
+            <p className="text-sm font-medium">{toast.title[lang]}</p>
             {toast.desc && <p className="text-xs" style={{ color: 'var(--text-2)' }}>{toast.desc}</p>}
           </div>
           <button style={{ color: 'var(--text-2)' }} onClick={() => dismissToast(toast.id)}><X size={13} /></button>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Music, Volume2, Timer, X, Plus, Trash2, Pause, Play, ListMusic } from 'lucide-react';
 import { AMBIENTS, type AmbientKey, setAmbient } from '@/lib/ambient';
 import { useStore } from '@/lib/store';
-
+import { useLang, t } from '@/lib/i18n';
 interface MiniTrack { title: string; ambient: AmbientKey }
 
 const PLAYLIST: MiniTrack[] = [
@@ -18,7 +18,7 @@ export function AmbientPanel({ open, onClose }: { open: boolean; onClose: () => 
   const [mix, setMix] = useState<Record<string, number>>({});
   const [presetName, setPresetName] = useState('');
   const [showSave, setShowSave] = useState(false);
-
+const { lang } = useLang();
   useEffect(() => {
     if (!open) return;
     for (const k of AMBIENTS.map((a) => a.key)) setAmbient(k, mix[k] ?? 0);
@@ -46,8 +46,10 @@ export function AmbientPanel({ open, onClose }: { open: boolean; onClose: () => 
     <div className="fixed inset-0 z-40 flex justify-end bg-black/50" onClick={onClose}>
       <div className="h-full w-full max-w-sm overflow-y-auto border-l border-white/10 bg-[#12151d] p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-100"><Music size={18} className="text-amber-300" /> Ambient Mixer</h2>
-          <button className="btn-ghost !p-2" onClick={onClose}><X size={16} /></button>
+<h2 className="flex items-center gap-2 text-lg font-semibold text-gray-100">
+  <Music size={18} className="text-amber-300" />
+  {t("ambient.mixer")}
+</h2>          <button className="btn-ghost !p-2" onClick={onClose}><X size={16} /></button>
         </div>
 
         <h3 className="mt-5 text-xs font-semibold uppercase tracking-wider text-gray-400">Sounds</h3>
@@ -151,11 +153,11 @@ export function MiniPlayer({ onOpenMixer }: { onOpenMixer: () => void }) {
           <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Playlist</p>
           {PLAYLIST.map((t) => (
             <button
-              key={t.title}
+              key={t.title[lang]}
               className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition hover:bg-white/10 ${playing === t.ambient ? 'text-amber-200' : 'text-gray-300'}`}
               onClick={() => { if (playing) setAmbient(playing, 0); setAmbient(t.ambient, volume); setPlaying(t.ambient); setShowPlaylist(false); }}
             >
-              <ListMusic size={14} /> {t.title}
+              <ListMusic size={14} /> {t.title[lang]}
             </button>
           ))}
         </div>

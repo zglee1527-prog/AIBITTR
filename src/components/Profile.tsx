@@ -184,7 +184,7 @@ export function Profile({ onOpen }: { onOpen: (id: string) => void }) {
             if (!s) return null;
             return (
               <button key={p.story_id} className="card card-hover p-3 text-left" onClick={() => onOpen(p.story_id)}>
-                <p className="truncate text-sm font-medium">{s.title}</p>
+                <p className="truncate text-sm font-medium">{s.title[lang]}</p>
                 <p className="text-xs" style={{ color: 'var(--text-2)' }}>Đoạn {p.paragraph + 1}</p>
               </button>
             );

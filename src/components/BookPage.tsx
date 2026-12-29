@@ -45,8 +45,8 @@ export function BookPage({ story, onBack, onOpen, onPremium }: Props) {
       <div className="mt-4 flex flex-col gap-7 sm:flex-row">
         <StoryCover story={story} className="h-60 w-44 shrink-0 self-center sm:self-start" />
         <div className="min-w-0 flex-1 self-center sm:self-start">
-          <h1 className="font-serif-read text-2xl font-bold tracking-tight">{story.title}</h1>
-          <p className="mt-1 text-sm" style={{ color: 'var(--text-2)' }}>{story.author}</p>
+          <h1 className="font-serif-read text-2xl font-bold tracking-tight">{story.title[lang]}</h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-2)' }}>{story.author[lang]}</p>
           {avg && (
             <p className="mt-2 flex items-center gap-1 text-xs" style={{ color: 'var(--text-2)' }}>
               <Star size={12} className="fill-amber-400 text-amber-400" /> {avg} · {storyRatings.length} {t('reviews', lang)}

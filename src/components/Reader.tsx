@@ -4,10 +4,11 @@ import { type Story } from '@/data/stories';
 import { useStore } from '@/lib/store';
 import { useLang, t } from '@/lib/i18n';
 import { useUi } from '@/lib/ui';
-import { tts, ttsPlayer, VOICES, PREVIEW_TEXT, voiceFor, TTSUnavailableError, type VoiceInfo } from '@/lib/tts';
+import { tts, ttsPlayer, VOICES, PREVIEW_TEXT, voiceFor, TTSUnavailableError, type VoiceInfo, browserSpeak} from '@/lib/tts';
 import { fmtTime } from './StoryCard';
+import { translateText } from "@/lib/translate";
 
-type ReaderTheme = 'light' | 'sepia' | 'pink' | 'dark' | 'amoled';
+type theme = 'light' | 'sepia' | 'pink' | 'dark' | 'amoled';
 
 interface Props {
   story: Story;
@@ -19,17 +20,23 @@ interface Props {
 
 export function Reader({ story, startParagraph, startMode, onBack, onPremium }: Props) {
   const { progressMap, saveProgress, markFinished, addBookmark, bookmarks, removeBookmark, addMinutes, profile, setVoice, likedIds, toggleLike, rateStory } = useStore();
-  const { lang } = useLang();
-  const { readFont, setReadFont } = useUi();
-  const saved = progressMap[story.id];
+const { lang, setLang } = useLang();  const saved = progressMap[story.id];
   const [mode, setMode] = useState<'read' | 'listen'>(startMode ?? 'read');
   const [para, setPara] = useState(startParagraph ?? saved?.paragraph ?? 0);
   const [branch, setBranch] = useState<'a' | 'b' | null>(null);
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
-  const [dark, setDark] = useState(false);
+const [selectedText, setSelectedText] = useState("");
+const [selectionPara, setSelectionPara] = useState<number | null>(null);
 
-const [readerTheme, setReaderTheme] = useState<ReaderTheme>('light');
+const {
+  readFont,
+  setReadFont,
+  theme,
+  setTheme,
+} = useUi();
+console.log('theme =', theme);
+console.log('setTheme =', setTheme);
   const [seconds, setSeconds] = useState(saved?.seconds ?? 0);
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
@@ -80,28 +87,97 @@ const [readerTheme, setReaderTheme] = useState<ReaderTheme>('light');
   const advanceRef = useRef<() => void>(() => {});
 
   // narration via OpenAI TTS (paragraph-level, preloads the next paragraph)
-  useEffect(() => {
-    if (mode !== 'listen' || !playing) return;
-    const p = paragraphs[effectivePara];
-    if (!p) return;
-    let cancelled = false;
-    setTtsLoading(true);
-    setTtsError(null);
-    (async () => {
-      try {
-        const blob = await tts.generateSpeech(p.t, voice.voiceId);
-        if (cancelled) return;
-        setTtsLoading(false);
-        await tts.playBlob(blob, rate, () => advanceRef.current());
-        const next = paragraphs[effectivePara + 1];
-        if (next) ttsPlayer.preload(next.t, voice.voiceId);
-      } catch (err) {
-        if (cancelled) return;
-        setTtsLoading(false);
-        setTtsError(err instanceof Error ? err.message : 'Voice temporarily unavailable.');
-      }
-    })();
-    return () => { cancelled = true; };
+ useEffect(() => {
+  console.log("TTS EFFECT RUN");
+
+  if (mode !== 'listen' || !playing) return;
+
+  const p = paragraphs[effectivePara];
+
+  console.log("CURRENT PARAGRAPH:", p);
+
+  if (!p) return;
+
+  let cancelled = false;
+
+  setTtsLoading(true);
+  setTtsError(null);
+
+  (async () => {
+    try {
+      console.log("SENDING TO TTS:", {
+        text: p.t,
+        voice: voice.voiceId,
+      });
+
+      const text =
+  lang === "vi"
+    ? (p.t_vi ?? p.t)
+    : p.t;
+
+const speechText =
+  lang === "vi"
+    ? (p.t_vi ?? p.t)
+    : p.t;
+
+console.log("TEXT TO SPEAK:", speechText);
+console.log("LANG:", lang);
+
+console.log("VOICE:", voice);
+console.log("VOICE ID:", voice.voiceId);
+console.log("LANG:", lang);
+console.log("TEXT:", speechText);
+
+try {
+  const blob = await tts.generateSpeech(
+    speechText,
+    voice.voiceId
+  );
+
+  await tts.playBlob(
+    blob,
+    rate,
+    () => advanceRef.current()
+  );
+
+} catch (err) {
+  console.log("ElevenLabs failed:", err);
+
+  await browserSpeak(
+  speechText,
+  rate,
+  lang === "en"
+    ? "en-US"
+    : "vi-VN"
+);
+
+  advanceRef.current();
+}
+
+      const next = paragraphs[effectivePara + 1];
+
+if (next) {
+  const nextText =
+    lang === "vi"
+      ? (next.t_vi ?? next.t)
+      : next.t;
+
+  ttsPlayer.preload(nextText, voice.voiceId);
+}
+
+    } catch (err) {
+      if (cancelled) return;
+
+      setTtsLoading(false);
+      setTtsError(
+        err instanceof Error ? err.message : 'Voice temporarily unavailable.'
+      );
+    }
+  })();
+
+  return () => {
+    cancelled = true;
+  };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, playing, effectivePara, rate, story.id, profile.voice]);
 
@@ -208,10 +284,17 @@ const [readerTheme, setReaderTheme] = useState<ReaderTheme>('light');
 
   // in-book search matches
   const searchHits = useMemo(() => {
-    const q = inBookQuery.trim().toLowerCase();
-    if (!q) return [] as number[];
-    return paragraphs.map((p, i) => (p.t.toLowerCase().includes(q) ? i : -1)).filter((i) => i >= 0).slice(0, 30);
-  }, [inBookQuery, paragraphs]);
+  const q = inBookQuery.trim().toLowerCase();
+  if (!q) return [];
+
+  return paragraphs
+    .map((p, i) => {
+      const text = lang === "vi" ? (p.t_vi ?? p.t) : p.t;
+      return text.toLowerCase().includes(q) ? i : -1;
+    })
+    .filter((i) => i >= 0)
+    .slice(0, 30);
+}, [inBookQuery, paragraphs, lang]);
 
   // swipe navigation (mobile)
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -228,30 +311,30 @@ const [readerTheme, setReaderTheme] = useState<ReaderTheme>('light');
   };
 
 const bg =
-  readerTheme === 'dark'
+  theme === 'dark'
     ? 'bg-[#101014] text-white'
-    : readerTheme === 'amoled'
+    : theme === 'amoled'
     ? 'bg-black text-white'
-    : readerTheme === 'sepia'
+    : theme === 'sepia'
     ? 'bg-[#f4ecd8] text-[#3b3025]'
-    : readerTheme === 'pink'
+    : theme === 'pink'
     ? 'bg-[#fff5f8] text-[#3a2830]'
     : 'bg-white text-black';
 
-const readerThemeStyle = {
+const themeStyle = {
   background:
-    readerTheme === 'sepia'
+    theme === 'sepia'
       ? '#f4ecd8'
-      : readerTheme === 'pink'
+      : theme === 'pink'
       ? '#fff5f8'
-      : readerTheme === 'dark'
+      : theme === 'dark'
       ? '#101014'
-      : readerTheme === 'amoled'
+      : theme === 'amoled'
       ? '#000000'
       : '#ffffff',
 
   color:
-    readerTheme === 'dark' || readerTheme === 'amoled'
+    theme === 'dark' || theme === 'amoled'
       ? '#f5f5f5'
       : '#1a1a1a',
 };
@@ -260,7 +343,12 @@ const readerThemeStyle = {
     setTtsError(null);
     setTtsLoading(true);
     tts.previewVoice(v.voiceId, rate)
-      .catch((err: unknown) => setTtsError(err instanceof TTSUnavailableError ? err.message : 'Voice temporarily unavailable.'))
+      .catch((err: unknown) => {
+  console.error('TTS ERROR:', err);
+  setTtsError(
+    err instanceof Error ? err.message : 'Voice temporarily unavailable.'
+  );
+})
       .finally(() => setTtsLoading(false));
   };
 
@@ -275,14 +363,21 @@ const readerThemeStyle = {
     }
   }}
 >      {/* top bar — hidden while reading, tap to show */}
-<div 
-  className={`sticky top-0 z-10 flex items-center gap-1 px-4 py-3 transition-opacity duration-300 ${chrome ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+<div
+  className={`sticky top-0 z-10 flex items-center gap-1 px-4 py-3 transition-opacity duration-300 ${
+    chrome ? 'opacity-100' : 'pointer-events-none opacity-0'
+  }`}
   style={{
+    background:
+      theme === 'dark'
+        ? '#101014'
+        : theme === 'amoled'
+        ? '#000'
+        : 'transparent',
+
     color:
-      readerTheme === 'dark' || readerTheme === 'amoled'
-        ? '#f5f5f5'
-        : readerTheme === 'sepia'
-        ? '#3b3025'
+      theme === 'dark' || theme === 'amoled'
+        ? '#fff'
         : '#1a1a1a',
   }}
 >
@@ -290,34 +385,37 @@ const readerThemeStyle = {
           <ArrowLeft size={16} />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-serif-read text-base font-bold">{story.title}</h1>
-          <p className="truncate text-xs" style={{ color: 'var(--text-2)' }}>{story.author} · {story.minutes} {t('minutes', lang)}</p>
+          <h1 className="truncate font-serif-read text-base font-bold">{story.title[lang]}</h1>
+          <p className="truncate text-xs" style={{ color: 'var(--text-2)' }}>{story.author[lang]} · {story.minutes} {t('minutes', lang)}</p>
         </div>
         <button className="btn-ghost !px-2 !py-1.5" onClick={() => setDrawerOpen(true)} title="{t('contents', lang)}">
           <List size={15} />
         </button>
        <button
   className="btn-ghost !px-2 !py-1.5"
-  onClick={() =>
-    setReaderTheme((t) =>
-      t === 'light' ? 'dark' : 'light'
-    )
-  }
+  onClick={() => setTheme('dark')}
   title={t('theme', lang)}
 >
-  {readerTheme === 'light'
+  {theme === 'light'
     ? <Moon size={15} />
     : <Sun size={15} />
   }
 
 </button>
 
-        <button className="btn-ghost !px-2 !py-1.5" onClick={() => setSettingsOpen(true)} title="{t('settings', lang)}">
+        <button className="btn-ghost !px-2 !py-1.5" onClick={() => setSettingsOpen(true)} title={t("settings", lang)}>
           <Settings2 size={15} />
         </button>
-        <button className="btn-ghost !px-2 !py-1.5" onClick={() => setShowVoices((s) => !s)} title="{t('voice', lang)}">
+        <button className="btn-ghost !px-2 !py-1.5" onClick={() => setShowVoices((s) => !s)} title={t("voice", lang)}>
           <Mic2 size={15} />
         </button>
+        <button
+  className="btn-ghost !px-2 !py-1.5"
+  onClick={() => setLang(lang === "vi" ? "en" : "vi")}
+  title={lang === "vi" ? "Switch to English" : "Chuyển sang Tiếng Việt"}
+>
+  🌐 {lang.toUpperCase()}
+</button>
         <button
           className={`btn-ghost !px-2 !py-1.5 ${likedIds.includes(story.id) ? '!border-rose-400/50 !text-rose-400' : ''}`}
           onClick={() => toggleLike(story)}
@@ -333,8 +431,13 @@ const readerThemeStyle = {
           <div className="h-full w-80 max-w-[85vw] rounded-r-2xl p-5" style={{ background: 'var(--bg)' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="font-serif-read text-base font-semibold">{t('contents', lang)}</h3>
-              <button className="btn-ghost !px-2 !py-1" onClick={() => setShortcutsOpen(true)} title="Keyboard shortcuts (?)"><Keyboard size={14} /></button>
-            </div>
+<button
+  className="btn-ghost !px-2 !py-1"
+  onClick={() => setShortcutsOpen(true)}
+  title={`${t("shortcuts", lang)} (?)`}
+>
+  <Keyboard size={14} />
+</button>            </div>
             <div className="relative mt-3">
               <SearchIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-2)' }} />
               <input
@@ -353,8 +456,13 @@ const readerThemeStyle = {
                     className="block w-full rounded-xl px-2 py-2 text-left text-xs hover:opacity-80"
                     onClick={() => { setPara(i); setDrawerOpen(false); setInBookQuery(''); }}
                   >
-                    <span style={{ color: 'var(--accent)' }}>¶{i + 1}</span> · {paragraphs[i].t.slice(0, 90)}…
-                  </button>
+                     <span style={{ color: 'var(--accent)' }}>¶{i + 1}</span> ·{" "}
+  {(
+    lang === "vi"
+      ? (paragraphs[i].t_vi ?? paragraphs[i].t)
+      : paragraphs[i].t
+  ).slice(0, 90)}
+                 </button>
                 ))}
                 {searchHits.length === 0 && <p className="mt-2 text-xs" style={{ color: 'var(--text-2)' }}>{t('noMatches', lang)}</p>}
               </div>
@@ -366,8 +474,15 @@ const readerThemeStyle = {
                     className={`block w-full rounded-xl px-2 py-2 text-left text-xs transition ${i === effectivePara ? 'chip-active' : ''}`}
                     onClick={() => { setPara(i); setDrawerOpen(false); }}
                   >
-                    <span className="tabular-nums" style={{ color: 'var(--text-2)' }}>¶{i + 1}</span> · {paragraphs[i].t.slice(0, 60)}…
-                    {highlights[i] && <Highlighter size={11} className="ml-1 inline" style={{ color: 'var(--accent)' }} />}
+<span className="tabular-nums" style={{ color: 'var(--text-2)' }}>
+  ¶{i + 1}
+</span> ·{" "}
+{(
+  lang === "vi"
+    ? (paragraphs[i].t_vi ?? paragraphs[i].t)
+    : paragraphs[i].t
+).slice(0, 60)}
+…                    {highlights[i] && <Highlighter size={11} className="ml-1 inline" style={{ color: 'var(--accent)' }} />}
                     {storyBookmarks.some((b) => b.paragraph === i) && <Bookmark size={11} className="ml-1 inline" style={{ color: 'var(--accent)' }} />}
                   </button>
                 ))}
@@ -380,25 +495,35 @@ const readerThemeStyle = {
       {/* keyboard shortcuts modal */}
       {shortcutsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShortcutsOpen(false)}>
-          <div className="card w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="flex items-center gap-2 font-semibold"><Keyboard size={16} /> {t('shortcuts', lang)}</h3>
+<div
+  className="card relative z-50 w-full max-w-md p-5"
+  onClick={(e) => e.stopPropagation()}
+>            <h3 className="flex items-center gap-2 font-semibold"><Keyboard size={16} /> {t('shortcuts', lang)}</h3>
             <div className="mt-3 space-y-1.5 text-xs">
               {[
-                ['Space', 'Play / pause narration'],
-                ['J / ↓', 'Next paragraph'],
-                ['K / ↑', 'Previous paragraph'],
-                ['M', 'Switch Read / Listen'],
-                ['B', 'Bookmark this paragraph'],
-                ['Z', 'Zen mode'],
-                ['T', 'Contents & search'],
-                ['?', 'Show this help'],
-                ['Esc', 'Close panels'],
-              ].map(([k, d]) => (
-                <div key={k} className="flex items-center justify-between">
-                  <span className="rounded px-1.5 py-0.5 font-mono text-[11px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{k}</span>
-                  <span>{d}</span>
-                </div>
-              ))}
+  ['Space', t('shortcutPlayPause', lang)],
+  ['J / ↓', t('shortcutNext', lang)],
+  ['K / ↑', t('shortcutPrev', lang)],
+  ['M', t('shortcutSwitch', lang)],
+  ['B', t('shortcutBookmark', lang)],
+  ['Z', t('shortcutZen', lang)],
+  ['T', t('shortcutContents', lang)],
+  ['?', t('shortcutHelp', lang)],
+  ['Esc', t('shortcutClose', lang)],
+].map(([k, d]) => (
+  <div key={k} className="flex items-center justify-between">
+    <span
+      className="rounded px-1.5 py-0.5 font-mono text-[11px]"
+      style={{
+        background: 'var(--accent-soft)',
+        color: 'var(--accent)',
+      }}
+    >
+      {k}
+    </span>
+    <span>{d}</span>
+  </div>
+))}
             </div>
             <div className="mt-4 flex justify-end">
               <button className="btn-primary" onClick={() => setShortcutsOpen(false)}>{t('done', lang)}</button>
@@ -429,12 +554,14 @@ const readerThemeStyle = {
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-2)' }}>{t('voice', lang)}</p>
             <button className="btn-ghost !px-3 !py-1 text-xs" onClick={() => setSettingsOpen(true)}>
-              <Settings2 size={12} /> Reading settings
+              <Settings2 size={12} /> {t('readingSettings', lang)}
             </button>
           </div>
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {VOICES.map((v) => (
+            {VOICES
+  .filter((v) => v.lang === (lang === 'vi' ? 'vi-VN' : 'en-US'))
+  .map((v) => (
               <div
                 key={v.id}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${profile.voice === v.id ? 'chip-active' : 'chip'}`}
@@ -458,28 +585,41 @@ const readerThemeStyle = {
                   onClick={() => previewVoice(v)}
                   aria-label={`Preview ${v.label}`}
                 >
-                  <Volume2 size={12} /> Nghe thử
+                 <Volume2 size={12} /> {t('preview', lang)}
                 </button>
               </div>
             ))}
           </div>
           <p className="mt-2 text-[11px]" style={{ color: 'var(--text-2)' }}>
-            Giọng đọc AI tự nhiên, hỗ trợ tiếng Việt. Có thể bổ sung giọng tuỳ chỉnh sau.
-          </p>
+  {lang === 'vi'
+    ? 'Giọng đọc AI tự nhiên, hỗ trợ tiếng Việt.'
+    : 'Natural AI voices for English narration.'}
+</p>
         </div>
       )}
 
       {/* text */}
      <article
-  className={`mx-auto max-w-2xl px-6 py-10 font-serif-read ${zen ? 'opacity-90' : ''}`}  style={{
-    lineHeight,
-    fontSize: `${fontSize}px`,
+  className={`mx-auto max-w-2xl px-6 py-10 ${
+    readFont === 'serif' ? 'font-serif-read' : 'font-sans'
+  } ${zen ? 'opacity-90' : ''}`}
+  style={{
+    background:
+      theme === 'dark'
+        ? '#101014'
+        : theme === 'amoled'
+        ? '#000000'
+        : undefined,
+
     color:
-      readerTheme === 'dark' || readerTheme === 'amoled'
+      theme === 'dark' || theme === 'amoled'
         ? '#f5f5f5'
-        : readerTheme === 'sepia'
+        : theme === 'sepia'
         ? '#3b3025'
         : '#1a1a1a',
+
+    lineHeight,
+    fontSize: `${fontSize}px`,
   }}
 >
         <div className="mb-6 flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--text-2)' }}>
@@ -515,10 +655,12 @@ const readerThemeStyle = {
                 </span>
               )}
               {locked && i >= FREE_PARAS && !previewUnlocked ? (
-                <span className="select-none blur-[5px]">{p.t}</span>
-              ) : (
-                p.t
-              )}
+  <span className="select-none blur-[5px]">
+    {lang === "vi" ? (p.t_vi ?? p.t) : p.t}
+  </span>
+) : (
+  lang === "vi" ? (p.t_vi ?? p.t) : p.t
+)}
             </p>
             <span className={`absolute -left-1 top-2 flex flex-col gap-1 opacity-0 transition group-hover:opacity-100 ${zen ? 'hidden' : ''}`}>
               <button
@@ -584,8 +726,37 @@ const readerThemeStyle = {
       {/* reading settings modal: live preview + theme preview */}
       {settingsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setSettingsOpen(false)}>
-          <div className="card w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold">Reading settings</h3>
+          <div
+  className="card w-full max-w-md p-5"
+  style={{
+    background:
+      theme === 'dark'
+        ? '#101014'
+        : theme === 'amoled'
+        ? '#000'
+        : theme === 'sepia'
+        ? '#f4ecd8'
+        : theme === 'pink'
+        ? '#fff5f8'
+        : '#fff',
+    color:
+      theme === 'dark' || theme === 'amoled'
+        ? '#f5f5f5'
+        : '#1a1a1a',
+  }}
+  onClick={(e) => e.stopPropagation()}
+>
+            <h3
+  className="font-semibold"
+  style={{
+    color:
+      theme === 'dark' || theme === 'amoled'
+        ? '#fff'
+        : '#111',
+  }}
+>
+  Reading settings
+</h3>
 
             <div className="mt-4">
               <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-2)' }}>
@@ -605,9 +776,53 @@ const readerThemeStyle = {
             </div>
 
             {/* live preview box — mirrors current theme, font size and line height */}
-            <div className="mt-4 rounded-xl border p-5" style={{ borderColor: 'var(--line)', background: dark ? '#0d1017' : '#faf7f8' }}>
-              <p className="mb-3 font-serif-read text-lg font-semibold">Truyện mẫu</p>
-              <div style={{ fontSize: `${fontSize}px`, lineHeight }}>
+<div
+  className="mt-4 rounded-xl border p-5"
+  style={{
+    borderColor: 'var(--line)',
+
+    background:
+      theme === 'dark'
+        ? '#101014'
+        : theme === 'amoled'
+        ? '#000'
+        : theme === 'sepia'
+        ? '#f4ecd8'
+        : theme === 'pink'
+        ? '#fff5f8'
+        : '#faf7f8',
+
+    color:
+      theme === 'dark' || theme === 'amoled'
+        ? '#f5f5f5'
+        : theme === 'sepia'
+        ? '#3b3025'
+        : '#1a1a1a',
+
+    fontFamily:
+      readFont === 'serif'
+        ? "Georgia, 'Times New Roman', serif"
+        : "Arial, Helvetica, sans-serif",
+  }}
+>              <p
+  className="mb-3 text-lg font-semibold"
+  style={{
+    fontFamily:
+      readFont === 'serif'
+        ? "Georgia, 'Times New Roman', serif"
+        : "Arial, Helvetica, sans-serif",
+  }}
+>Truyện mẫu</p>
+              <div
+  style={{
+    fontSize: `${fontSize}px`,
+    lineHeight,
+    fontFamily:
+      readFont === 'serif'
+        ? "Georgia, 'Times New Roman', serif"
+        : "Arial, Helvetica, sans-serif",
+  }}
+>
                 <p>Đây là đoạn văn mẫu để xem trước.</p>
                 <p>Khi thay đổi cỡ chữ hoặc khoảng cách dòng, phần này sẽ cập nhật ngay.</p>
                 <p style={{ color: 'var(--text-2)' }}>Dòng thứ ba cho thấy nhịp khoảng cách.</p>
@@ -616,19 +831,44 @@ const readerThemeStyle = {
 
             <div className="mt-3 flex items-center gap-2">
               <span className="text-xs" style={{ color: 'var(--text-2)' }}>{t('theme', lang)}:</span>
-              <button 
- className={`chip ${readerTheme === 'dark' ? 'chip-active' : ''}`}
- onClick={() => setReaderTheme('dark')}
->
-<Moon size={11}/> Dark
-</button>
+             <div className="mt-3 grid grid-cols-2 gap-2">
 
-<button 
- className={`chip ${readerTheme === 'light' ? 'chip-active' : ''}`}
- onClick={() => setReaderTheme('light')}
->
-<Sun size={11}/> Light
-</button>
+  <button
+    className={`chip justify-center ${theme === 'light' ? 'chip-active' : ''}`}
+    onClick={() => setTheme('light')}
+  >
+    ☀️ Light
+  </button>
+
+  <button
+    className={`chip justify-center ${theme === 'pink' ? 'chip-active' : ''}`}
+    onClick={() => setTheme('pink')}
+  >
+    🌸 Pink
+  </button>
+
+  <button
+    className={`chip justify-center ${theme === 'sepia' ? 'chip-active' : ''}`}
+    onClick={() => setTheme('sepia')}
+  >
+    📜 Sepia
+  </button>
+
+  <button
+    className={`chip justify-center ${theme === 'dark' ? 'chip-active' : ''}`}
+    onClick={() => setTheme('dark')}
+  >
+    🌙 Dark
+  </button>
+
+  <button
+    className={`chip col-span-2 justify-center ${theme === 'amoled' ? 'chip-active' : ''}`}
+    onClick={() => setTheme('amoled')}
+  >
+    ⚫ AMOLED
+  </button>
+
+</div>
             </div>
 
             <div className="mt-3 flex items-center gap-2">
@@ -753,8 +993,7 @@ const readerThemeStyle = {
 
 // End-of-book modal: local AI-style recap (keyword extraction + stats) and rating.
 function FinishModal({ story, onClose, onRate }: { story: Story; onClose: () => void; onRate: (r: number, review: string) => void }) {
-  const { lang } = useLang();
-  const [rating, setRating] = useState(0);
+const { lang, setLang } = useLang();  const [rating, setRating] = useState(0);
   const [review, setReview] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
@@ -778,7 +1017,7 @@ function FinishModal({ story, onClose, onRate }: { story: Story; onClose: () => 
         <div className="text-center">
           <span className="text-3xl">🎉</span>
           <h3 className="mt-2 font-serif-read text-xl font-bold">Hoàn thành!</h3>
-          <p className="text-xs" style={{ color: 'var(--text-2)' }}>{story.title}</p>
+          <p className="text-xs" style={{ color: 'var(--text-2)' }}>{story.title[lang]}</p>
         </div>
 
         <div className="card mt-5 p-4">

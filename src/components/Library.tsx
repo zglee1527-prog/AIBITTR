@@ -76,7 +76,7 @@ export function Library({ onOpen }: { onOpen: (s: Story, p?: number) => void }) 
                 <button key={p.story_id} className="card-hover flex items-center gap-3 rounded-2xl p-3 text-left" onClick={() => onOpen(s, p.paragraph)}>
                   <Clock size={16} className="shrink-0" style={{ color: 'var(--accent)' }} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{s.title}</p>
+                    <p className="truncate text-sm font-medium">{s.title[lang]}</p>
                     <p className="text-xs" style={{ color: 'var(--text-2)' }}>{p.mode === 'listen' ? t('listen', lang) : t('read', lang)} · ¶{p.paragraph + 1}</p>
                   </div>
                 </button>
@@ -123,12 +123,12 @@ export function Library({ onOpen }: { onOpen: (s: Story, p?: number) => void }) 
                   <div className="mt-3 space-y-1.5">
                     {stories.filter((s) => !c.story_ids.includes(s.id)).slice(0, 20).map((s) => (
                       <button key={s.id} className="btn-ghost w-full !justify-start !py-1.5 text-xs" onClick={() => void toggleCollectionStory(c.id, s.id)}>
-                        <Plus size={12} /> {s.title}
+                        <Plus size={12} /> {s.title[lang]} — {s.author[lang]}
                       </button>
                     ))}
                     {items.map((s) => (
                       <div key={s.id} className="flex items-center gap-2 rounded-lg px-3 py-1.5" style={{ background: 'var(--surface)' }}>
-                        <button className="flex-1 truncate text-left text-xs" style={{ color: 'var(--accent)' }} onClick={() => onOpen(s)}>{s.title}</button>
+                        <button className="flex-1 truncate text-left text-xs" style={{ color: 'var(--accent)' }} onClick={() => onOpen(s)}>{s.title[lang]}</button>
                         <button style={{ color: 'var(--text-2)' }} onClick={() => void toggleCollectionStory(c.id, s.id)}>×</button>
                       </div>
                     ))}
@@ -151,7 +151,7 @@ export function Library({ onOpen }: { onOpen: (s: Story, p?: number) => void }) 
               <button key={b.id} className="card-hover flex items-center gap-3 rounded-2xl p-3 text-left" onClick={() => s && onOpen(s, b.paragraph)}>
                 <BookmarkIcon size={15} className="shrink-0" style={{ color: 'var(--accent)' }} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{s?.title ?? t('stories', lang)} · ¶{b.paragraph + 1}</p>
+                  <p className="truncate text-sm">{s?.title[lang] ?? t('stories', lang)} · ¶{b.paragraph + 1}</p>
                   {b.note && <p className="truncate text-xs italic" style={{ color: 'var(--text-2)' }}>"{b.note}"</p>}
                 </div>
                 <span style={{ color: 'var(--text-2)' }} onClick={(e) => { e.stopPropagation(); void removeBookmark(b.id); }}>×</span>

@@ -78,17 +78,17 @@ export function Community() {
                 <div key={s.id} className="card-hover flex items-center gap-3 rounded-2xl p-3">
                   <Medal size={16} style={{ color: i === 0 ? 'var(--accent)' : 'var(--text-2)' }} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{s.title}</p>
-                    <p className="text-xs" style={{ color: 'var(--text-2)' }}>{s.author} · {s.likes.toLocaleString()} ♥ · {s.plays.toLocaleString()} lượt nghe</p>
+                    <p className="truncate text-sm font-medium">{s.title[lang]}</p>
+                    <p className="text-xs" style={{ color: 'var(--text-2)' }}>{s.author[lang]} · {s.likes.toLocaleString()} ♥ · {s.plays.toLocaleString()} lượt nghe</p>
                   </div>
                 </div>
               ))}
             </div>
             <div className="card mt-3 p-3">
               <p className="text-xs" style={{ color: 'var(--text-2)' }}>Truyện được thích nhất</p>
-              <p className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>{mostLiked.title} — {mostLiked.likes.toLocaleString()} ♥</p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>{mostLiked.title[lang]} — {mostLiked.likes.toLocaleString()} ♥</p>
               <p className="mt-2 text-xs" style={{ color: 'var(--text-2)' }}>Truyện được nghe nhất</p>
-              <p className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>{mostPlayed.title} — {mostPlayed.plays.toLocaleString()} lượt</p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>{mostPlayed.title[lang]} — {mostPlayed.plays.toLocaleString()} lượt</p>
             </div>
           </section>
         </div>
@@ -101,8 +101,8 @@ export function Community() {
             { title: 'Nghe nhiều nhất', icon: Headphones, unit: 'giờ' },
             { title: 'Tác giả hàng đầu', icon: TrendingUp, unit: '♥' },
           ].map((board, bi) => (
-            <section key={board.title}>
-              <h2 className={heading}><board.icon size={15} className="mb-0.5 mr-1.5 inline" style={{ color: 'var(--accent)' }} />{board.title}</h2>
+            <section key={board.title[lang]}>
+              <h2 className={heading}><board.icon size={15} className="mb-0.5 mr-1.5 inline" style={{ color: 'var(--accent)' }} />{board.title[lang]}</h2>
               <div className="card mt-3 p-1">
                 {(bi === 2 ? CREATORS.slice(0, 5).map((c) => c.name) : READERS).map((n, i) => {
                   const isYou = bi !== 2 && i === 2;
@@ -132,7 +132,7 @@ export function Community() {
               const s = stories.find((x) => x.id === c.story_id);
               return (
                 <div key={c.id} className="card p-3">
-                  <p className="text-xs" style={{ color: 'var(--text-2)' }}>{c.author} · {s?.title ?? 'một truyện'}</p>
+                  <p className="text-xs" style={{ color: 'var(--text-2)' }}>{c.author[lang]} · {s?.title?.[lang] ?? 'một truyện'}</p>
                   <p className="mt-1 text-sm">{c.body}</p>
                   <p className="mt-1 text-xs" style={{ color: 'var(--text-2)' }}>♥ {c.likes}</p>
                 </div>
