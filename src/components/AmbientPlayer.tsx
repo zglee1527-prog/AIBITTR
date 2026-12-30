@@ -3,6 +3,7 @@ import { Music, Volume2, Timer, X, Plus, Trash2, Pause, Play, ListMusic } from '
 import { AMBIENTS, type AmbientKey, setAmbient } from '@/lib/ambient';
 import { useStore } from '@/lib/store';
 import { useLang, t } from '@/lib/i18n';
+import { useUi, type Theme } from '@/lib/ui';
 interface MiniTrack {
   title: {
     en: string;
@@ -53,7 +54,14 @@ export function AmbientPanel({ open, onClose }: { open: boolean; onClose: () => 
   const [mix, setMix] = useState<Record<string, number>>({});
   const [presetName, setPresetName] = useState('');
   const [showSave, setShowSave] = useState(false);
-const { lang } = useLang();
+const { lang } = useLang(); const { theme } = useUi();
+const isDark = theme === "dark" || theme === "amoled";
+
+const textPrimary = isDark ? "text-gray-100" : "text-gray-900";
+const textSecondary = isDark ? "text-gray-400" : "text-gray-600";
+const cardBg = isDark
+  ? "bg-slate-800 border-slate-700"
+  : "bg-white border-gray-200";
   useEffect(() => {
     if (!open) return;
     for (const k of AMBIENTS.map((a) => a.key)) setAmbient(k, mix[k] ?? 0);
@@ -76,25 +84,48 @@ const { lang } = useLang();
   };
 
   if (!open) return null;
-
+const panelTheme: Record<Theme, string> = {
+  light: "bg-white border-l border-gray-200",
+  pink: "bg-pink-50 border-l border-pink-200",
+  sepia: "bg-[#F6EFE3] border-l border-[#D8C7A5]",
+  dark: "bg-slate-900 border-l border-slate-700",
+  amoled: "bg-black border-l border-zinc-800",
+};
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/50" onClick={onClose}>
-      <div className="h-full w-full max-w-sm overflow-y-auto border-l border-white/10 bg-[#12151d] p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between">
-<h2 className="flex items-center gap-2 text-lg font-semibold text-gray-100">
-  <Music size={18} className="text-amber-300" />
+<div
+ className={`h-full w-full max-w-sm overflow-y-auto p-5 shadow-xl ${panelTheme[theme]}`}
+  onClick={(e) => e.stopPropagation()}
+>        <div className="flex items-center justify-between">
+<h2
+  className={`flex items-center gap-2 text-lg font-semibold ${
+    theme === "dark" || theme === "amoled"
+      ? "text-gray-100"
+      : "text-gray-900"
+  }`}
+>  <Music size={18} className="text-amber-300" />
   {t("ambient.mixer",lang)}
 </h2>          <button className="btn-ghost !p-2" onClick={onClose}><X size={16} /></button>
         </div>
 
-        <h3 className="mt-5 text-xs font-semibold uppercase tracking-wider text-gray-400">Sounds</h3>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+<h3
+  className={`mt-5 text-xs font-semibold uppercase tracking-wider ${
+    theme === "dark" || theme === "amoled"
+      ? "text-gray-400"
+      : "text-gray-600"
+  }`} 
+> Sounds
+</h3>       <div className="mt-3 grid grid-cols-2 gap-2">
           {AMBIENTS.map(({ key, label }) => {
             const v = mix[key] ?? 0;
             return (
-              <div key={key} className={`card p-2.5 ${v > 0 ? 'border-amber-400/40' : ''}`}>
+              <div key={key} className={`rounded-xl border p-2.5 ${
+  theme === "dark" || theme === "amoled"
+    ? "bg-slate-800 border-slate-700"
+    : "bg-white border-gray-200"
+} ${v > 0 ? "border-pink-400" : ""}`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-gray-200">{label}</span>
+                  <span className={`text-xs font-medium ${textPrimary}`}>{label}</span>
                   <button
                     className={`h-4 w-7 rounded-full transition ${v > 0 ? 'bg-amber-400' : 'bg-white/15'}`}
                     onClick={() => setVol(key, v > 0 ? 0 : 0.4)}
@@ -139,11 +170,19 @@ const { lang } = useLang();
         <div className="mt-2 space-y-1.5">
           {presets.map((p) => (
             <div key={p.id} className="card flex items-center justify-between p-2.5">
-              <button className="text-sm text-gray-200 hover:text-amber-200" onClick={() => applyPreset(p.sounds)}>{p.name}</button>
-              <button className="text-gray-500 hover:text-rose-400" onClick={() => void deletePreset(p.id)}><Trash2 size={14} /></button>
+<button
+  className={`text-sm ${
+    isDark
+      ? "text-gray-200 hover:text-amber-200"
+      : "text-gray-800 hover:text-pink-600"
+  }`}
+  onClick={() => applyPreset(p.sounds)}
+>
+  {p.name}
+</button>              <button className="text-gray-500 hover:text-rose-400" onClick={() => void deletePreset(p.id)}><Trash2 size={14} /></button>
             </div>
           ))}
-          {presets.length === 0 && <p className="text-xs text-gray-500">No saved mixes yet.</p>}
+          {presets.length === 0 && <p className={`text-xs ${textSecondary}`}>No saved mixes yet.</p>}
         </div>
       </div>
     </div>
@@ -156,6 +195,8 @@ export function MiniPlayer({ onOpenMixer }: { onOpenMixer: () => void }) {
   const [timerMin, setTimerMin] = useState<number | null>(null);
   const [showPlaylist, setShowPlaylist] = useState(false);
 const { lang } = useLang();
+const { theme } = useUi();
+const isDark = theme === "dark" || theme === "amoled";
   useEffect(() => {
     if (timerMin === null) return;
     const t = setTimeout(() => {
@@ -184,21 +225,65 @@ const { lang } = useLang();
   return (
     <div className="fixed bottom-4 left-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-x-1/2">
       {showPlaylist && (
-        <div className="card mb-2 p-2">
-          <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Playlist</p>
-          {PLAYLIST.map((t) => (
-            <button
-              key={t.title[lang]}
-              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition hover:bg-white/10 ${playing === t.ambient ? 'text-amber-200' : 'text-gray-300'}`}
-              onClick={() => { if (playing) setAmbient(playing, 0); setAmbient(t.ambient, volume); setPlaying(t.ambient); setShowPlaylist(false); }}
-            >
-              <ListMusic size={14} /> {t.title[lang]}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="card flex items-center gap-2 bg-[#141824]/95 p-2.5 shadow-2xl shadow-black/40">
-        <button className="rounded-full bg-amber-400 p-2 text-gray-900 transition hover:bg-amber-300" onClick={togglePlay}>
+  <div
+    className={`mb-2 rounded-xl border p-2 ${
+  theme === "light"
+    ? "bg-white border-gray-200"
+    : theme === "pink"
+    ? "bg-pink-50 border-pink-200"
+    : theme === "dark"
+    ? "bg-slate-800 border-slate-700"
+    : "bg-black border-zinc-800"
+}`}
+  >
+    <p
+     className={`px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider ${
+  theme === "light"
+    ? "text-gray-600"
+    : theme === "pink"
+    ? "text-pink-700"
+    : "text-gray-400"
+}`}
+    >
+      Playlist
+    </p>
+
+    {PLAYLIST.map((track) => (
+      <button
+        key={track.title[lang]}
+        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition ${
+  theme === "light"
+    ? "hover:bg-gray-100 text-gray-800"
+    : theme === "pink"
+    ? "hover:bg-pink-100 text-pink-900"
+    : theme === "dark"
+    ? "hover:bg-white/10 text-gray-300"
+    : "hover:bg-white/10 text-gray-200"
+}`}
+        onClick={() => {
+          if (playing) setAmbient(playing, 0);
+          setAmbient(track.ambient, volume);
+          setPlaying(track.ambient);
+          setShowPlaylist(false);
+        }}
+      >
+        <ListMusic size={14} />
+        {track.title[lang]}
+      </button>
+    ))}
+  </div>
+)}
+<div
+  className={`card flex items-center gap-2 p-2.5 shadow-2xl ${
+    isDark
+      ? "bg-[#141824]/95 shadow-black/40"
+      : theme === "pink"
+      ? "bg-pink-50 border border-pink-200 shadow-pink-100"
+      : theme === "sepia"
+      ? "bg-[#F6EFE3] border border-[#D8C7A5]"
+      : "bg-white border border-gray-200 shadow-gray-200"
+  }`}
+>        <button className="rounded-full bg-amber-400 p-2 text-gray-900 transition hover:bg-amber-300" onClick={togglePlay}>
           {playing ? <Pause size={16} /> : <Play size={16} className="translate-x-[1px]" />}
         </button>
         <div className="flex h-4 items-end gap-[2px]">
