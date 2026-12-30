@@ -5,6 +5,7 @@ import { useUi, type Theme, type Accent, type ReadFont } from '@/lib/ui';
 import { VOICES, ttsPlayer } from '@/lib/tts';
 import { AMBIENTS, setAmbient } from '@/lib/ambient';
 import { useLang, t } from "@/lib/i18n";
+
 interface Props {
   onBack: () => void;
   onPremium: () => void;
@@ -82,6 +83,7 @@ const { lang, setLang } = useLang();  const previewVoice = (id: string) => {
   options={[
     { v: 'light', label: <><Sun size={13} /> Light</> },
     { v: 'pink', label: <>🌸 Pink</> },
+    { v: 'sepia', label: <>📜 Sepia</> },
     { v: 'dark', label: <><Moon size={13} /> Dark</> },
     { v: 'amoled', label: <>🖤 AMOLED</> },
   ]}

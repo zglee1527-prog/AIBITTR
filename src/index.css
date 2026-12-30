@@ -46,7 +46,22 @@ html[data-theme='pink'] {
   --accent-soft: #ffe4ef;
   --accent-ink: #ffffff;
 }
+/* Sepia Theme */
+html[data-theme='sepia'] {
+  color-scheme: light;
 
+  --bg: #f4ecd8;
+  --surface: #efe2c3;
+
+  --text: #3b3025;
+  --text-2: #766451;
+
+  --line: #d9c8a5;
+
+  --accent: #9a6b3f;
+  --accent-soft: #ead8b5;
+  --accent-ink: #ffffff;
+}
 /* AMOLED Theme */
 html[data-theme='amoled']{
   color-scheme:dark;
