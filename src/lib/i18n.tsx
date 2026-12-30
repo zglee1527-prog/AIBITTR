@@ -10,6 +10,10 @@ const dict = {
   library: { vi: 'Thư viện', en: 'Library' },
   community: { vi: 'Cộng đồng', en: 'Community' },
   profile: { vi: 'Hồ sơ', en: 'Profile' },
+   "ambient.mixer": {
+    vi: "Bộ trộn âm thanh",
+    en: "Ambient Mixer",
+  },
   admin: { vi: 'Quản trị', en: 'Admin' },
   premium: { vi: 'Premium', en: 'Premium' },
   settings: { vi: 'Cài đặt', en: 'Settings' },

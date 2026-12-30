@@ -3,14 +3,49 @@ import { Music, Volume2, Timer, X, Plus, Trash2, Pause, Play, ListMusic } from '
 import { AMBIENTS, type AmbientKey, setAmbient } from '@/lib/ambient';
 import { useStore } from '@/lib/store';
 import { useLang, t } from '@/lib/i18n';
-interface MiniTrack { title: string; ambient: AmbientKey }
-
+interface MiniTrack {
+  title: {
+    en: string;
+    vi: string;
+  };
+  ambient: AmbientKey;
+}
 const PLAYLIST: MiniTrack[] = [
-  { title: 'Rainy Evening', ambient: 'rain' },
-  { title: 'Deep Forest', ambient: 'forest' },
-  { title: 'Cafe Mornings', ambient: 'cafe' },
-  { title: 'Ocean Waves', ambient: 'ocean' },
-  { title: 'Fireside Tales', ambient: 'fireplace' },
+  {
+    title: {
+      en: "Rainy Evening",
+      vi: "Buổi tối mưa"
+    },
+    ambient: "rain"
+  },
+  {
+    title: {
+      en: "Deep Forest",
+      vi: "Rừng sâu"
+    },
+    ambient: "forest"
+  },
+  {
+    title: {
+      en: "Cafe Mornings",
+      vi: "Sáng ở quán cà phê"
+    },
+    ambient: "cafe"
+  },
+  {
+    title: {
+      en: "Ocean Waves",
+      vi: "Sóng biển"
+    },
+    ambient: "ocean"
+  },
+  {
+    title: {
+      en: "Fireside Tales",
+      vi: "Câu chuyện bên lò sưởi"
+    },
+    ambient: "fireplace"
+  },
 ];
 
 export function AmbientPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -48,7 +83,7 @@ const { lang } = useLang();
         <div className="flex items-center justify-between">
 <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-100">
   <Music size={18} className="text-amber-300" />
-  {t("ambient.mixer")}
+  {t("ambient.mixer",lang)}
 </h2>          <button className="btn-ghost !p-2" onClick={onClose}><X size={16} /></button>
         </div>
 
@@ -120,7 +155,7 @@ export function MiniPlayer({ onOpenMixer }: { onOpenMixer: () => void }) {
   const [volume, setVolume] = useState(0.5);
   const [timerMin, setTimerMin] = useState<number | null>(null);
   const [showPlaylist, setShowPlaylist] = useState(false);
-
+const { lang } = useLang();
   useEffect(() => {
     if (timerMin === null) return;
     const t = setTimeout(() => {
